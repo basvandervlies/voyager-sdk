@@ -63,10 +63,14 @@ fi
 ####### INSTALL SECTION #######
 
 # `apt-get update` is done in `install-dependencies.sh`
-say "Installing system dependencies (./install-dependencies.sh)"
-./install-dependencies.sh
-say "Installing python3 and venv support (apt-get install)"
-sudo apt-get install -y python3 python3-venv
+
+if [[ $USER == "root" ]]
+then
+	say "Installing system dependencies (./install-dependencies.sh)"
+	./install-dependencies.sh
+	say "Installing python3 and venv support (apt-get install)"
+	apt-get install -y python3 python3-venv
+fi
 
 say "Creating virtual environment venv_${SDK_VERSION}"
 python3 -m venv "venv_${SDK_VERSION}"
@@ -74,15 +78,20 @@ python3 -m venv "venv_${SDK_VERSION}"
 source "venv_${SDK_VERSION}/bin/activate"
 
 say "Installing SDK Python packages (pip install axelera-rt axelera-devkit[all])"
+say "The installation process takes a long time > 10 minutes: "
+say " * lot of  'WARNING: huggingface-hub 0.xx.x does not provide the extra 'hf_xet'"
 pip install \
   --extra-index-url "$EXTRA_INDEX_URL" \
   "axelera-rt==${SDK_VERSION}" \
   "axelera-devkit[all]==${SDK_VERSION}"
 
-say "Installing the Metis driver (axdevice driver --install)"
-axdevice driver --install
-say "Loading the Metis driver (modprobe metis)"
-sudo modprobe metis || say "The Metis driver is not loaded yet; it will load after a reboot."
+if [[ $USER == "root" ]]
+then
+	say "Installing the Metis driver (axdevice driver --install)"
+	axdevice driver --install
+	say "Loading the Metis driver (modprobe metis)"
+	modprobe metis || say "The Metis driver is not loaded yet; it will load after a reboot."
+fi
 
 say "Building the operators (make operators)"
 make operators
